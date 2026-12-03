@@ -1,39 +1,36 @@
-# Hybrid ML Model Selection & Evaluation Simulator
+# ML Lab — Model Selection & Evaluation Simulator
+
+An interactive Streamlit learning simulator for Assignment-2. It uses practical real-world cases from healthcare, finance, retail, transport, cybersecurity, manufacturing and electrical/energy systems.
 
 ## Run locally
+
 ```bash
-python -m venv .venv
-# Windows: .venv\Scripts\activate
-# macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 streamlit run app.py
 ```
 
-## Deploy free with Streamlit Community Cloud
-1. Create a GitHub repository and upload `app.py`, `requirements.txt`, and this README.
-2. Visit https://share.streamlit.io/ and sign in with GitHub.
-3. Select the repository, branch, and `app.py` as the main file.
-4. Deploy, then open the public URL and test it in a private browser window.
+## Deploy on Streamlit Community Cloud
 
-## What it does
-- 30 electrical-engineering ML case-study profiles.
-- CSV upload or synthetic demo datasets for motor bearing faults, transformer faults, and feeder load.
-- Real fitting and held-out test evaluation for six algorithm families.
-- Classification metrics (accuracy, macro precision/recall/F1, confusion matrix).
-- Regression metrics (MAE, RMSE, R²).
-- Five controlled diagnosis scenarios: underfitting, overfitting, imbalance, unscaled features, and leakage.
-- Correct diagnosis/fix scoring, hand calculations, three-case analysis, and viva prompts.
+1. Upload `app.py`, `requirements.txt`, and `README.md` to the root of your GitHub repository.
+2. Open https://share.streamlit.io/ and sign in with GitHub.
+3. Create an app using your repository, branch `main`, and main file `app.py`.
+4. Deploy and test the public URL.
 
-## Important algorithm note
-The assignment lists Linear Regression, Naive Bayes, Decision Tree, Random Forest, KNN, and SVM. Naive Bayes is a classification family, not a standard regression estimator. For a classification target, the simulator uses Logistic Regression as the classification counterpart for the assignment's linear-model slot and labels this in the interface. For regression, Naive Bayes is marked not applicable; the other five models are trained with their regression estimators.
+## Modules
 
-## Academic and data limitations
-- The three demo datasets are synthetic and are labelled as such. They demonstrate actual estimator fitting, not field-validated performance.
-- Case-bank record counts and profiles are scenario specifications, not actual uploaded data.
-- The injected diagnosis module is a controlled teaching exercise. For the unscaled scenario, compare scaled and unscaled versions on the same split before drawing conclusions.
-- Before using a real CSV, ensure one row represents one independent observation, the target is correctly selected, and features do not contain future/target-derived information.
-- For robust model selection, use cross-validation and a final untouched test set. Never use the test set to tune hyperparameters.
-- This is an educational simulator, not a safety-critical engineering decision tool.
+- **Explore cases:** 36 practical case studies with task type, record count, feature count and type, class balance, relationship shape, interpretability need, prediction-time constraint and noise profile. The case bank includes general real-world examples and retains electrical/energy cases to align with the course domain.
+- **Choose a model:** the learner selects classification/regression and one of six algorithms. The simulator checks task compatibility, algorithm capability, data size/speed, feature type/scale, relationship shape, interpretability, and noise/class balance. It returns a pass/fail table and expert recommendation.
+- **Train & compare:** fit real scikit-learn estimators on a generated demo dataset or an uploaded CSV. Displays held-out classification/regression metrics and confusion matrix; optional 5-fold cross-validation is available.
+- **Inject & diagnose:** controlled demonstrations for underfitting, overfitting, class imbalance, unscaled features and data leakage. Learners identify the issue and select a corrective action.
+- **Progress & metrics:** practice score, classification and regression hand calculations, three-case comparison and references.
 
-## AI assistance disclosure
-Edit to reflect actual use: "An AI coding assistant was used to help draft and debug parts of the application. I reviewed and tested the implementation and can explain the implemented algorithms, preprocessing, metrics, and diagnostic rules."
+## Important notes
+
+- Generated datasets are synthetic teaching data. Upload representative labelled data for genuine empirical conclusions.
+- The Linear Regression option is represented by Logistic Regression when the selected task is classification, because ordinary Linear Regression is not a classifier. Naive Bayes is not applicable to continuous-target regression.
+- The model-selection rules are transparent educational heuristics, not universal guarantees. Real selection requires validation, cross-validation, leakage-safe preprocessing and domain-specific error costs.
+- The simulator does not replace engineering, medical, financial or safety validation.
+
+## AI tool disclosure
+
+Edit the disclosure in your submission to accurately describe how AI assistance was used. Do not claim independent authorship of code you did not write or review.
