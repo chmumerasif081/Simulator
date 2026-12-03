@@ -2,6 +2,8 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+import plotly.express as px
+import plotly.graph_objects as go
 import time, random
 from sklearn.model_selection import train_test_split, cross_val_score, StratifiedKFold, KFold
 from sklearn.compose import ColumnTransformer
@@ -22,28 +24,32 @@ st.set_page_config(page_title="ML Lab | Model Selection & Evaluation", page_icon
 
 st.markdown("""
 <style>
-:root { --ink:#14233b; --muted:#64748b; --line:#e5eaf2; --brand:#3457d5; }
-.stApp {background:linear-gradient(180deg,#f7f9ff 0%,#f3f6fb 100%); color:var(--ink)}
+:root { --ink:#172554; --muted:#64748b; --line:#dce5f3; --brand:#4f46e5; --cyan:#06b6d4; --violet:#7c3aed; }
+.stApp {background:radial-gradient(circle at 85% 0%,rgba(6,182,212,.10),transparent 28%),linear-gradient(145deg,#f7f8ff 0%,#eef4ff 55%,#f5f3ff 100%); color:var(--ink)}
 .block-container {padding-top:1.1rem; padding-bottom:3rem; max-width:1440px}
-.hero {background:linear-gradient(120deg,#111d3c 0%,#263f89 55%,#3c72d9 100%);padding:1.45rem 1.7rem;border-radius:20px;color:white;margin-bottom:1.15rem;box-shadow:0 12px 30px rgba(25,48,105,.16)}
+.hero {background:linear-gradient(115deg,#111b3d 0%,#3730a3 42%,#2563eb 75%,#0891b2 100%);padding:1.45rem 1.7rem;border-radius:20px;color:white;margin-bottom:1.15rem;box-shadow:0 12px 30px rgba(25,48,105,.16)}
 .hero h1 {color:white;font-size:2rem;margin:0 0 .35rem 0}.hero p {color:#dce7ff;margin:0;font-size:1rem}
 .kicker {font-size:.75rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#6378b7;margin-bottom:.35rem}
-.panel {background:white;border:1px solid #e6ebf3;border-radius:16px;padding:1rem 1.1rem;box-shadow:0 4px 16px rgba(28,44,80,.045)}
-.pill {display:inline-block;padding:.25rem .6rem;border-radius:999px;background:#eaf0ff;color:#2946a5;font-size:.78rem;font-weight:700;margin-right:.3rem}
+.panel {background:white;border:1px solid #dbeafe;border-radius:16px;padding:1rem 1.1rem;box-shadow:0 4px 16px rgba(28,44,80,.045)}
+.pill {display:inline-block;padding:.25rem .6rem;border-radius:999px;background:linear-gradient(90deg,#e0e7ff,#cffafe);color:#3730a3;font-size:.78rem;font-weight:700;margin-right:.3rem}
 .good {background:#e9f8f0;color:#087443;border:1px solid #bce8d0;padding:.8rem 1rem;border-radius:12px;font-weight:700}
 .bad {background:#fff1f1;color:#a52727;border:1px solid #f3caca;padding:.8rem 1rem;border-radius:12px;font-weight:700}
 div[data-testid="stMetric"] {background:#fff;border:1px solid #e6ebf3;border-radius:14px;padding:12px 14px;box-shadow:0 3px 12px rgba(28,44,80,.035)}
-div.stButton>button[kind="primary"] {background:linear-gradient(90deg,#3155cf,#5279ed);border:0;border-radius:10px;font-weight:700}
+div.stButton>button[kind="primary"] {background:linear-gradient(90deg,#4f46e5,#2563eb,#0891b2);border:0;border-radius:10px;font-weight:700}
 div.stButton>button {border-radius:10px}
 section[data-testid="stSidebar"] {background:#101b35}
 section[data-testid="stSidebar"] * {color:#eef3ff}
 section[data-testid="stSidebar"] [data-testid="stRadio"] label {background:rgba(255,255,255,.06);padding:.45rem .6rem;border-radius:8px;margin:.12rem 0}
 [data-testid="stDataFrame"] {border:1px solid #e5eaf2;border-radius:10px;overflow:hidden}
-h2,h3 {color:#18294b}
+h2,h3 {color:#172554}
+[data-testid="stTabs"] button[aria-selected="true"] {color:#4338ca;border-bottom-color:#06b6d4}
+[data-testid="stProgress"] > div > div {background:linear-gradient(90deg,#4f46e5,#06b6d4)}
+[data-testid="stAlert"] {border-radius:14px}
+[data-testid="stPlotlyChart"] {background:rgba(255,255,255,.72);border:1px solid #e0e7ff;border-radius:16px;padding:8px}
 </style>
 """, unsafe_allow_html=True)
 
-st.markdown('<div class="hero"><div class="kicker" style="color:#b9ccff">Interactive machine-learning practice environment</div><h1>ML Lab — Model Selection & Evaluation Simulator</h1><p>Explore real-world problems · choose an algorithm · inspect model evidence · diagnose faults · learn the right fix</p></div>', unsafe_allow_html=True)
+st.markdown('<div class="hero"><div class="kicker" style="color:#b9ccff">Interactive machine-learning practice environment</div><h1>ML Lab — Model Selection & Evaluation Simulator</h1><p>Explore real-world problems  •  choose algorithms  •  compare model evidence  •  diagnose ML issues  •  track progress</p></div>', unsafe_allow_html=True)
 
 ALGORITHMS = ["Linear Regression", "Naive Bayes", "Decision Tree", "Random Forest", "KNN", "SVM"]
 ALGO_INFO = {
@@ -191,6 +197,18 @@ def suitability_checks(case,task_choice,algorithm):
     checks.append(("Noise / class balance",case["balance"]+"; noise: "+case["noise"],algorithm,imbalance_ok,"For rare classes, class-weighted ensembles and recall-focused evaluation are often safer baselines."))
     return checks
 
+def donut_chart(labels, values, title, colors=None):
+    palette = colors or ["#4f46e5", "#06b6d4", "#8b5cf6", "#f59e0b"]
+    fig = go.Figure(data=[go.Pie(labels=labels, values=values, hole=.68, sort=False,
+        marker=dict(colors=palette, line=dict(color="#ffffff", width=3)),
+        textinfo="percent", textposition="inside", hovertemplate="%{label}: %{value}<extra></extra>")])
+    fig.update_layout(title=dict(text=title, x=.04, font=dict(size=15, color="#172554")),
+        height=255, margin=dict(l=8,r=8,t=48,b=8), showlegend=True,
+        legend=dict(orientation="h", y=-.12, x=.02, font=dict(size=10)),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        annotations=[dict(text=str(sum(values)), x=.5, y=.5, font_size=22, font_color="#172554", showarrow=False)])
+    return fig
+
 # Persistent state
 for key,default in [("active_case",0),("score_model",set()),("score_diagnosis",set()),("last_training",None),("last_injection",None)]:
     if key not in st.session_state: st.session_state[key]=default
@@ -206,7 +224,20 @@ with st.sidebar:
 
 # PAGE 1: CASE BANK
 if page=="Explore cases":
-    st.markdown('<div class="kicker">Scenario 1 · 3 marks</div>',unsafe_allow_html=True)
+    st.markdown('<div class="kicker">YOUR ML WORKSPACE · DASHBOARD</div>',unsafe_allow_html=True)
+    st.markdown("### At a glance")
+    total_cases=len(CASE_BANK); class_cases=sum(c["task"]=="Classification" for c in CASE_BANK); reg_cases=total_cases-class_cases
+    energy_cases=sum(c["domain"]=="Electrical / Energy" for c in CASE_BANK); general_cases=total_cases-energy_cases
+    k1,k2,k3,k4=st.columns(4)
+    k1.metric("Real-life case studies", total_cases, "Across multiple domains")
+    k2.metric("ML algorithms", len(ALGORITHMS), "Classification + regression")
+    k3.metric("Injected ML problems", len(PROBLEMS), "Diagnosis practice")
+    k4.metric("Task types", 2, "Classification and regression")
+    chart1,chart2,chart3=st.columns([1,1,1])
+    with chart1: st.plotly_chart(donut_chart(["Classification","Regression"],[class_cases,reg_cases],"Task distribution",["#4f46e5","#06b6d4"]),use_container_width=True,config={"displayModeBar":False})
+    with chart2: st.plotly_chart(donut_chart(["General real-world","Electrical / Energy"],[general_cases,energy_cases],"Case domains",["#7c3aed","#f59e0b"]),use_container_width=True,config={"displayModeBar":False})
+    with chart3: st.plotly_chart(donut_chart(["Available","Included"],[len(ALGORITHMS),len(ALGORITHMS)],"Algorithm library",["#0f766e","#99f6e4"]),use_container_width=True,config={"displayModeBar":False})
+    st.markdown('<div class="kicker">SCENARIO 1 · CASE-STUDY BANK</div>',unsafe_allow_html=True)
     st.header("Explore the case-study bank")
     st.write("Choose a practical problem. Each profile explains what the data looks like and what the model must do.")
     f1,f2,f3=st.columns([1.3,1,1])
@@ -423,6 +454,10 @@ elif page=="Progress & metrics":
     a,b,c=st.columns(3); a.metric("Model selections passed",f"{m}/36"); b.metric("Diagnosis exercises passed",f"{d}/25"); c.metric("Total practice points",m+d)
     st.progress(min((m+d)/61,1.0),text="Practice progress across 36 case selections and 25 problem/dataset combinations")
     st.caption("This is a learning tracker, not the official assignment mark. A point is counted once for each unique case or problem/dataset pair.")
+    g1,g2,g3=st.columns(3)
+    with g1: st.plotly_chart(donut_chart(["Completed","Remaining"],[m,max(36-m,0)],"Model selection progress",["#4f46e5","#e2e8f0"]),use_container_width=True,config={"displayModeBar":False})
+    with g2: st.plotly_chart(donut_chart(["Completed","Remaining"],[d,max(25-d,0)],"Diagnosis progress",["#06b6d4","#e2e8f0"]),use_container_width=True,config={"displayModeBar":False})
+    with g3: st.plotly_chart(donut_chart(["Earned","Available"],[m+d,max(61-m-d,0)],"Overall practice points",["#7c3aed","#e2e8f0"]),use_container_width=True,config={"displayModeBar":False})
     st.markdown("### Classification metrics — hand calculation")
     tp,tn,fp,fn=40,50,10,5; total=tp+tn+fp+fn
     acc=(tp+tn)/total; prec=tp/(tp+fp); rec=tp/(tp+fn); f1=2*prec*rec/(prec+rec)
